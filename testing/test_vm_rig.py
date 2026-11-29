@@ -5,6 +5,7 @@ The console is one end of a socket pair standing in for QEMU's serial port;
 upstream is a loopback server counting what it is asked for.
 """
 
+import http.client
 import http.server
 import io
 import os
@@ -236,6 +237,33 @@ class MirrorTest(unittest.TestCase):
         for _ in range(2):
             self.get("/core/os/x86_64/core.db")
         self.assertEqual(Upstream.asked, ["/core/os/x86_64/core.db"])
+
+    def status(self, path: str) -> int:
+        """The mirror's answer to a request for path, sent as written: no
+        client tidies it up first, as one on this machine need not."""
+        port = int(self.local.rsplit(":", 1)[1])
+        connection = http.client.HTTPConnection("127.0.0.1", port)
+        self.addCleanup(connection.close)
+        connection.putrequest("GET", path, skip_host=True)
+        connection.endheaders()
+        return connection.getresponse().status
+
+    def test_serves_and_writes_nothing_outside_its_cache(self) -> None:
+        packages = self.mirror.packages
+        (packages / "elsewhere.pkg.tar.zst").symlink_to(rig.CACHE / "secret")
+        (rig.CACHE / "secret").write_text("not the mirror's\n")
+        for path in (
+            "/core/os/x86_64/..",
+            "/core/os/x86_64/",
+            "/core/os/x86_64/elsewhere.pkg.tar.zst",
+            # Not a path, so it runs on from UPSTREAM's host name, which
+            # ".example.org/x" would turn into another host; this one is
+            # fetched from the stand-in, where it shows.
+            "?linux-1-1-x86_64.pkg.tar.zst",
+        ):
+            with self.subTest(path=path):
+                self.assertEqual(self.status(path), 404)
+        self.assertEqual(Upstream.asked, [])
 
 
 class Dialogue(unittest.TestCase):

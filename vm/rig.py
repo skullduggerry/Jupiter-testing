@@ -636,6 +636,15 @@ def live_boot_files(folder: Path) -> tuple[Path, Path, str]:
     return kernel, initrd, options.strip()
 
 
+def within(folder: Path, name: str) -> Path | None:
+    """folder/name, or None where that leads out of the folder ("..", a link
+    elsewhere) or is the folder itself: a file the mirror serves or writes
+    is one of its cache's."""
+    base = os.path.realpath(folder)
+    path = os.path.realpath(os.path.join(base, name))
+    return Path(path) if path.startswith(base + os.sep) else None
+
+
 class Mirror:
     """The installer's working tree and an Arch mirror, on the host.
 
@@ -701,19 +710,19 @@ class Mirror:
                     tar.add(path, arcname=f"Jupiter-installer/{relative}")
         return data.getvalue()
 
-    def cached(self, path: str) -> Path:
+    def cached(self, path: str) -> Path | None:
         """Where the file a mirror has at path is kept: a database for the
-        day, a package for good."""
+        day, a package for good; None where the request names no file of
+        the cache's (within)."""
         name = path.rsplit("/", 1)[-1]
         if name.endswith((".db", ".db.sig", ".files", ".files.sig")):
-            day = time.strftime("%Y%m%d")
-            return (
-                self.packages / "db" / day / path.strip("/").replace("/", "_")
-            )
-        host = HOST_PACKAGES / name
-        if os.access(host, os.R_OK) and not (self.packages / name).exists():
+            day = self.packages / "db" / time.strftime("%Y%m%d")
+            return within(day, path.strip("/").replace("/", "_"))
+        kept = within(self.packages, name)
+        host = within(HOST_PACKAGES, name)
+        if kept and host and os.access(host, os.R_OK) and not kept.exists():
             return host
-        return self.packages / name
+        return kept
 
     def note(self, line: str) -> None:
         """A line in ~/.cache/jupiter-testing/mirror.log."""
@@ -733,7 +742,16 @@ class Mirror:
                 if self.path == "/installer.tar":
                     self._send(mirror.installer())
                     return
-                cached = mirror.cached(self.path)
+                # A path alone, as UPSTREAM is followed by it: anything else
+                # runs on into its host name (".example.org/x").
+                cached = (
+                    mirror.cached(self.path)
+                    if self.path.startswith("/")
+                    else None
+                )
+                if cached is None:
+                    self.send_error(404)
+                    return
                 start = time.monotonic()
                 with mirror.lock_for(cached):
                     waited = time.monotonic() - start
