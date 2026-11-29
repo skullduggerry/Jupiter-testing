@@ -145,6 +145,9 @@ def reference(match: re.Match[str]) -> str:
     return f'{match.group(1)}: "{name}"' + ("; isList: true" if listed else "")
 
 
+# Made first: rglob may list the top folder's own qmldir before any of its
+# subfolders, whose mkdir would otherwise make it (CI's container does).
+target.mkdir(parents=True, exist_ok=True)
 for path in source.rglob("*"):
     out = target / path.relative_to(source)
     if path.is_dir():

@@ -21,16 +21,10 @@ import unittest
 import xml.etree.ElementTree as ElementTree
 from pathlib import Path
 
-from harness import DOTFILES, load, temporary
+from harness import DOTFILES, WALLUST, load, temporary
 
 WALLUST_DIR = DOTFILES / ".config/wallust"
 kdeglobals = load(WALLUST_DIR / "kdeglobals.py")
-WALLUST = shutil.which(
-    "wallust",
-    path=os.environ.get("PATH", "")
-    + os.pathsep
-    + str(Path.home() / ".cargo/bin"),
-)
 GTK_PARSE = """
 import sys, gi
 gi.require_version("Gtk", sys.argv[1])

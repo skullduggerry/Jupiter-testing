@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import importlib.util
 import os
+import shutil
 import sys
 import tempfile
 import unittest
@@ -31,6 +32,15 @@ QUICKSHELL = DOTFILES / ".config/quickshell"
 # runner fails a file whose log shows it anywhere, and so do the helpers'
 # tests for what they print.
 SECRET = "correct horse battery staple"
+
+# wallust, on PATH or where cargo installs it, as the dotfiles' apply.sh
+# finds it: no one's PATH need have ~/.cargo/bin, which only .zshrc adds.
+WALLUST = shutil.which(
+    "wallust",
+    path=os.environ.get("PATH", "")
+    + os.pathsep
+    + str(Path.home() / ".cargo/bin"),
+)
 
 
 def load(path: Path) -> Any:

@@ -13,6 +13,7 @@ import unittest
 import unittest.mock
 from pathlib import Path
 
+from jupiter import common
 from jupiter.arch import phase4
 
 from harness import SECRET, TESTING, pam, temporary
@@ -52,7 +53,8 @@ class FingerFirst(unittest.TestCase):
         """The stack as phase 4 leaves it, its pam_fprintd replaced."""
         target = self.stacks / name
         target.write_text(STACKS[name])
-        with unittest.mock.patch.object(phase4, "run", self.install):
+        # Its `sudo install` of the stack, done here as the test's user.
+        with unittest.mock.patch.object(common, "run", self.install):
             phase4._take_a_finger(target, None)
         target.write_text(target.read_text().replace("pam_fprintd.so", reader))
 

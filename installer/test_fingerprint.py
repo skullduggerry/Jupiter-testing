@@ -170,9 +170,12 @@ class Fingerprint(unittest.TestCase):
         self.assertFalse(self.polkit.exists())
 
     def test_enrolling_can_wait(self) -> None:
-        calls = self.set_up(NO_FINGER, answer="n")
-        self.assertNotIn(["fprintd-enroll"], calls)
-        self.assertIn("pam_fprintd", self.pam.read_text())
+        # "no" too, which an answer read as anything but n once enrolled.
+        for answer in ("n", "no", "No"):
+            with self.subTest(answer=answer):
+                calls = self.set_up(NO_FINGER, answer=answer)
+                self.assertNotIn(["fprintd-enroll"], calls)
+                self.assertIn("pam_fprintd", self.pam.read_text())
 
     def test_a_failed_enrolment_is_named(self) -> None:
         self.env["ENROLLED"] = "1"

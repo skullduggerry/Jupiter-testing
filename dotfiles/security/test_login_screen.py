@@ -11,6 +11,7 @@ them as the owner, so nothing the owner could not read gets out.
 
 from __future__ import annotations
 
+import functools
 import json
 import os
 import re
@@ -768,7 +769,26 @@ exit $status
 """
 
 
-@unittest.skipUnless(shutil.which("newuidmap"), "needs newuidmap")
+@functools.cache
+def two_users() -> str:
+    """ "" where a namespace can hold root and the owner (newuidmap's ranges)
+    with mounts of its own, otherwise why not. Asked once, before any test:
+    CI's container maps both users but refuses the mounts, which unshare
+    only finds out after the test has begun."""
+    if not shutil.which("newuidmap"):
+        return "needs newuidmap"
+    probe = subprocess.run(
+        ["unshare", "--map-auto", "--map-root-user", "--mount", "--", "true"],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    if probe.returncode != 0:
+        return f"no namespace for two users: {probe.stderr.strip()}"
+    return ""
+
+
+@unittest.skipIf(two_users(), two_users())
 class AsRoot(unittest.TestCase):
     """install-greeter.sh as the Lock Screen tab runs it: root's copy
     (scripts/install-system.sh puts it in /usr/local/lib/jupiter/greeter)

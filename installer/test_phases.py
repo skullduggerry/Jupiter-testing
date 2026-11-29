@@ -316,11 +316,19 @@ class Phases(unittest.TestCase):
     def test_phase3_skips_the_aur_without_paru(self) -> None:
         self.without_paru()
         self.env["BROKEN"] = "--syncdeps"
-        clone, makepkg = self.jupiter("3", "y\n")[2 + len(KDECONNECT) :]
-        self.assertTrue(clone.startswith(f"git clone {phase3.PARU} "))
-        self.assertEqual(makepkg, "makepkg --syncdeps --install --noconfirm")
-        skipped = " ".join(["paru", *packages("aur.txt")])
-        self.assertIn(f"Failed to install and skipped: {skipped}", self.output)
+        # "yes" too, which an answer read as y alone once declined.
+        for answer in ("y\n", "yes\n"):
+            with self.subTest(answer=answer):
+                calls = self.jupiter("3", answer)[2 + len(KDECONNECT) :]
+                clone, makepkg = calls
+                self.assertTrue(clone.startswith(f"git clone {phase3.PARU} "))
+                self.assertEqual(
+                    makepkg, "makepkg --syncdeps --install --noconfirm"
+                )
+                skipped = " ".join(["paru", *packages("aur.txt")])
+                self.assertIn(
+                    f"Failed to install and skipped: {skipped}", self.output
+                )
 
     @unittest.skipUnless(packages("aur.txt"), "needs an AUR package")
     def test_phase3_builds_paru_only_once_its_pkgbuild_is_read(self) -> None:

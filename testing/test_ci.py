@@ -277,7 +277,8 @@ exit 0
 class PrePush(unittest.TestCase):
     """.githooks/pre-push: the pushed repo linted (formatted first), then
     every repo's suites, Arch's and NixOS's; a change formatting made stops
-    the push before them."""
+    the push before them, and what the suites ran with that CI will not have
+    is named."""
 
     def setUp(self) -> None:
         self.tmp = temporary(self)
@@ -299,15 +300,59 @@ class PrePush(unittest.TestCase):
 
     def push(self, **env: str) -> tuple[int, list[str]]:
         self.calls.write_text("")
+        # No other clone unless a test makes one: not the ones running this.
+        others = {
+            "JUPITER_DOTFILES": str(self.tmp / "none"),
+            "JUPITER_INSTALLER": str(self.tmp / "none"),
+        }
         done = subprocess.run(
             [str(self.tmp / "testing/.githooks/pre-push")],
             cwd=self.repo,
-            env=os.environ | {"CALLS": str(self.calls), "FORMAT": ""} | env,
+            env=os.environ
+            | {"CALLS": str(self.calls), "FORMAT": ""}
+            | others
+            | env,
             capture_output=True,
             text=True,
             check=False,
         )
+        self.stderr = done.stderr
         return done.returncode, self.calls.read_text().splitlines()
+
+    def clone(self, name: str) -> Path:
+        """Another Jupiter repo beside the pushed one, its origin GitHub's
+        stand-in, everything pushed."""
+        origin = self.tmp / f"{name}.git"
+        git("init", "-q", "--bare", origin)
+        clone = self.tmp / name
+        git("clone", "-q", origin, clone)
+        (clone / "file").write_text("pushed\n")
+        git("add", ".", cwd=clone)
+        git("commit", "-qm", "x", cwd=clone)
+        git("push", "-q", "--set-upstream", "origin", "HEAD", cwd=clone)
+        return clone
+
+    def test_names_what_ci_will_not_have(self) -> None:
+        dotfiles, installer = self.clone("dots"), self.clone("installer")
+        environment = {
+            "JUPITER_DOTFILES": str(dotfiles),
+            "JUPITER_INSTALLER": str(installer),
+        }
+        self.assertEqual(self.push(**environment)[0], 0)
+        self.assertNotIn("pre-push: the suites ran with", self.stderr)
+        (dotfiles / "file").write_text("changed here\n")
+        (installer / "more").write_text("committed, not pushed\n")
+        git("add", ".", cwd=installer)
+        git("commit", "-qm", "y", cwd=installer)
+        (self.repo / "file").write_text("not in this push\n")
+        self.assertEqual(self.push(**environment)[0], 0, "only said")
+        for line in (
+            "dots has uncommitted changes",
+            "installer has 1 commit(s) not pushed",
+            "repo has uncommitted changes",
+        ):
+            with self.subTest(line=line):
+                self.assertIn(line, self.stderr)
 
     def test_lints_the_repo_then_tests_every_repo(self) -> None:
         self.assertEqual(

@@ -4,11 +4,13 @@ where something is missing.
 
 The machine is a folder: its TPM (tpm_version_major, PCR 7), its EFI
 variables (Secure Boot's state, systemd-stub's mark), /etc/crypttab, the
-image's command line (/etc/kernel/cmdline) and the measurement log. Each command (sudo, findmnt, lsblk, cryptsetup,
-systemd-cryptenroll, sbctl, mkinitcpio, install, chown) is a stand-in that
-records its argv and stdin and answers from the LUKS header kept in
+image's command line (/etc/kernel/cmdline) and the measurement log. Each
+command (sudo, findmnt, lsblk, cryptsetup, systemd-cryptenroll, sbctl,
+mkinitcpio, install, chown, cat, and NixOS's nixos-rebuild) is a stand-in
+that records its argv and stdin and answers from the LUKS header kept in
 `header.json`, which systemd-cryptenroll's stand-in writes its slots into, as
-the real one does.
+the real one does. NixOS's test (test_nixos_tpm) and the security tests
+(security/test_tpm_binding) build on this machine.
 """
 
 import json
@@ -83,6 +85,8 @@ elif name == "cat":
     os.chmod(args[-1], mode)
 elif name == "mkinitcpio":
     sys.exit(int(os.environ.get("MKINITCPIO_FAILS", "0")))
+elif name == "nixos-rebuild":
+    sys.exit(int(os.environ.get("REBUILD_FAILS", "0")))
 elif name == "install":
     os.execvp("/usr/bin/install", ["install", *args])
 elif name == "chown":
@@ -96,6 +100,7 @@ COMMANDS = [
     "cryptsetup",
     "systemd-cryptenroll",
     "mkinitcpio",
+    "nixos-rebuild",
     "install",
     "chown",
     "cat",
@@ -185,10 +190,14 @@ class Machine(unittest.TestCase):
                 b"\x06\x00\x00\x00" + bytes([value])
             )
 
+    def step(self) -> None:
+        """The TPM step under test: Arch's here."""
+        tpm.main()
+
     def enroll(self) -> list[list[str]]:
         (self.world / "calls").write_text("")
         with mock.patch("builtins.input", side_effect=self.answers):
-            tpm.main()
+            self.step()
         return [
             json.loads(line)
             for line in (self.world / "calls").read_text().splitlines()

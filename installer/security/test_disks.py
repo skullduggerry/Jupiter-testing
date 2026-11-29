@@ -146,6 +146,16 @@ class DisksNotChosen(Encrypting):
             with self.subTest(path=path):
                 self.assertFalse(valid(path))
 
+    def test_no_two_data_disks_open_under_one_name(self) -> None:
+        # /data/x opens as data-x, which /data-x would too: the second disk,
+        # erased by then, would not open.
+        valid = disks.mount_point({"/data/x"})
+        self.assertEqual(disks.DataDisk("", "/data/x").name, "data-x")
+        for path in ("/data-x", "/data/x"):
+            with self.subTest(path=path):
+                self.assertFalse(valid(path))
+        self.assertTrue(valid("/data/y"))
+
 
 class Unencrypted(Declining):
     """Encryption declined: no other disk is even asked about."""

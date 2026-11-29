@@ -5,8 +5,13 @@
 # changed anything the push stops, leaving the changes for a commit of their
 # own. After the push CI checks it again, on NixOS too: the dotfiles' and
 # the installer's that repo alone, this repo's all three.
+#
+# The suites run on every clone as it is here, while CI checks the other
+# repos as GitHub has them: last, the hook names what this run had that CI
+# will not (uncommitted changes, commits not pushed), as a dotfiles push that
+# leans on Jupiter-testing's uncommitted changes passed here and failed there.
 hooks=$(dirname "$(realpath "${BASH_SOURCE[0]}")")
-repo=$(git rev-parse --show-toplevel)
+repo=$(realpath "$(git rev-parse --show-toplevel)")
 before=$(git -C "$repo" diff | sha1sum)
 "$hooks/../check.sh" lint "$repo" --fix || exit
 if [[ $(git -C "$repo" diff | sha1sum) != "$before" ]]; then
@@ -15,3 +20,27 @@ if [[ $(git -C "$repo" diff | sha1sum) != "$before" ]]; then
     exit 1
 fi
 "$hooks/../check.sh" test all
+status=$?
+
+testing=$(realpath "$hooks/..")
+differs=()
+declare -A seen=()
+for clone in "$repo" "$testing" "${JUPITER_DOTFILES:-$testing/../Jupiter-dotfiles}" \
+    "${JUPITER_INSTALLER:-$testing/../Jupiter-installer}"; do
+    clone=$(realpath -m "$clone")
+    [[ -d $clone/.git && -z ${seen[$clone]-} ]] || continue
+    seen[$clone]=1
+    if [[ -n $(git -C "$clone" status --porcelain) ]]; then
+        differs+=("${clone##*/} has uncommitted changes")
+    fi
+    # The pushed repo's own commits are what this push sends.
+    if [[ $clone != "$repo" ]] && ahead=$(git -C "$clone" rev-list --count '@{upstream}..HEAD' 2>/dev/null) && ((ahead)); then
+        differs+=("${clone##*/} has $ahead commit(s) not pushed")
+    fi
+done
+if ((${#differs[@]})); then
+    echo "pre-push: the suites ran with what this push and GitHub lack:" >&2
+    printf '  %s\n' "${differs[@]}" >&2
+    echo "pre-push: CI checks the other repos as GitHub has them; push what this needs first" >&2
+fi
+exit $status

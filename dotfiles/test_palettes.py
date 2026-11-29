@@ -12,14 +12,12 @@ from __future__ import annotations
 import json
 import os
 import re
-import shutil
 import subprocess
 import sys
 import unittest
-from pathlib import Path
 from typing import Any
 
-from harness import DOTFILES, executable, temporary
+from harness import DOTFILES, WALLUST, executable, temporary
 
 WALLUST_DIR = DOTFILES / ".config/wallust"
 SCRIPT = WALLUST_DIR / "palettes.py"
@@ -29,12 +27,6 @@ KEYS = {
     "cursor",
     *(f"color{n}" for n in range(16)),
 }
-WALLUST = shutil.which(
-    "wallust",
-    path=os.environ.get("PATH", "")
-    + os.pathsep
-    + str(Path.home() / ".cargo/bin"),
-)
 
 
 def saved_colour(scheme: dict[str, Any], index: int) -> str:

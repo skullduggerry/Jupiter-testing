@@ -21,17 +21,11 @@ import unittest
 from pathlib import Path
 from typing import Any
 
-from harness import DOTFILES, temporary
+from harness import DOTFILES, WALLUST, temporary
 
 SCRIPT = DOTFILES / "scripts/base16-schemes.py"
 WALLUST_DIR = DOTFILES / ".config/wallust"
 SCHEMES = WALLUST_DIR / "base16"
-WALLUST = shutil.which(
-    "wallust",
-    path=os.environ.get("PATH", "")
-    + os.pathsep
-    + str(Path.home() / ".cargo/bin"),
-)
 # The terminal colours each accent slot is, as Colors.qml reads them.
 ACCENTS = {
     "base08": "color1",

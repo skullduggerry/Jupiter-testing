@@ -162,7 +162,9 @@ nixpkgs moves with the installer's `flake.lock`: its
 `update-flake-lock.yml` updates the lock weekly, runs
 `scripts/nixos-check.sh` (both parts) on the new one, and only then commits
 it and starts the installer's check.yml on the commit. The pre-push hook
-runs every repo's suites before a push.
+runs every repo's suites before a push, and names what they ran with that
+CI will not have: uncommitted changes, and the other repos' commits not
+pushed.
 
 ## Security model
 
