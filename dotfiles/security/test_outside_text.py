@@ -4,11 +4,10 @@ A Text's default format, AutoText, renders anything that looks like rich
 text as such, and Qt fetches an <img> from wherever it points. Whoever names
 a Wi-Fi network or a Bluetooth device nearby, sends a notification, a
 calendar invitation or a file, or answers through PAM, chooses that text.
-So on every surface that shows it (the dotfiles' convention in
-their CLAUDE.md), each Text sets its format: PlainText, or the
-notification body's StyledText without images (qml/NotificationBodyTest).
-The only exceptions are the fixed messages listed here, which hold nothing
-from outside.
+So the shell draws its text as a ShellText, plain unless told otherwise,
+and on every surface that shows such text, a Text sets its format: PlainText,
+or the notification body's StyledText without images
+(qml/NotificationBodyTest).
 """
 
 from __future__ import annotations
@@ -51,84 +50,9 @@ SURFACES = [
     "settings/DisplaysPage.qml",
     "settings/ChoiceField.qml",
 ]
-# Texts made of the shell's own words, numbers and dates alone, by file.
-FIXED = {
-    "bar/widgets/TrayMenu.qml": {
-        '"Back"',
-        '"No menu entries"',
-    },
-    "etc/greetd/quickshell/GreeterSurface.qml": {
-        'Qt.formatDateTime(clock.date, "HH:mm")',
-        'Qt.formatDateTime(clock.date, "ddd d MMM")',
-    },
-    "lock/LockSurface.qml": {
-        "Time.time",
-        "Time.date",
-    },
-    "panels/BatteryPanel.qml": {
-        'Math.round(root.device.percentage * 100) + "%"',
-    },
-    "panels/BluetoothPanel.qml": {
-        '"Searching…"',
-        'row.modelData.pairing ? "Pairing…" : "…"',
-        "{",  # its empty list: a state, in four fixed sentences
-    },
-    "panels/CalendarPanel.qml": {
-        'Qt.formatDate(root.dayAt(index), "ddd")',
-        "cell.day.getDate()",
-        'root.showingUpcoming ? Qt.formatDate(root.selectedDay, "d MMM") + " · upcoming" : Qt.formatDate(root.selectedDay, "dddd d MMMM")',
-        'CalendarService.loading ? "Syncing…" : CalendarService.status === "ok" ? Qt.formatDateTime(CalendarService.lastUpdated, "HH:mm") : ""',
-        'root.showingUpcoming ? Qt.formatDateTime(agendaRow.modelData.start, agendaRow.modelData.allDay ? "ddd d" : "ddd d HH:mm") : agendaRow.modelData.allDay ? "all day" : Qt.formatDateTime(agendaRow.modelData.start, "HH:mm")',
-        'CalendarService.status === "error" ? "Calendar unavailable" : CalendarService.loading && CalendarService.events.length === 0 ? "Loading…" : "Nothing scheduled"',
-    },
-    "panels/CalendarSetup.qml": {
-        'CalendarService.signingIn ? "Waiting for the browser…" : "Sign in with your browser"',
-    },
-    "panels/CalendarTasks.qml": {
-        '"Tasks"',
-        'taskRow.dated ? Qt.formatDateTime(taskRow.modelData.due, taskRow.modelData.allDay ? "d MMM" : "d MMM HH:mm") : ""',
-    },
-    "panels/ClipboardPanel.qml": {
-        "history.emptyText",
-    },
-    "panels/DetailRow.qml": {
-        "root.label",  # the label; the value is the device's
-    },
-    "panels/NotificationPanel.qml": {
-        'NotificationService.doNotDisturb ? "Do not disturb" : "No notifications"',
-    },
-    "panels/ShelfPanel.qml": {
-        '"Nothing on the shelf yet"',
-    },
-    "panels/TrackSeek.qml": {
-        "root.clock(root.shownPosition)",
-        "root.clock(root.player?.length ?? 0)",
-    },
-    "panels/WifiPanel.qml": {
-        'Networking.wifiEnabled ? "No networks found" : "Wi-Fi is off"',
-    },
-    "quickmenu/QuickMenuApps.qml": {
-        '"Search apps"',
-        '"No matching apps"',
-    },
-    "quickmenu/QuickMenuClipboard.qml": {
-        "history.emptyText",
-    },
-    "settings/AudioDeviceRow.qml": {
-        "Volume.kind(root.node)",
-    },
-    "settings/NetworkPage.qml": {
-        '"Not connected"',
-    },
-    "settings/SoundPage.qml": {
-        '"No app is playing sound"',
-        "card.emptyText",
-    },
-    "settings/StartupPage.qml": {
-        "root.stateText(app.modelData)",
-        '"No app starts with the session"',
-    },
-}
+# The format each kind of text has where it sets none: Text's own, AutoText,
+# and ShellText's (style/ShellText.qml), plain.
+UNSET = {"Text": None, "ShellText": "Text.PlainText"}
 
 
 class OutsideText(unittest.TestCase):
@@ -138,26 +62,32 @@ class OutsideText(unittest.TestCase):
         self.assertGreater(len(files), 30, "the surfaces were found")
         for path in files:
             text = path.read_text()
-            for block in source.objects(text, "Text"):
-                shown = source.binding(block.text, "text")
-                name = str(path.relative_to(DOTFILES)).removeprefix(
-                    ".config/quickshell/"
-                )
-                if shown is None or shown in FIXED.get(name, ()):
-                    continue
-                line = text.count("\n", 0, block.start) + 1
-                with self.subTest(f"{path.relative_to(DOTFILES)}:{line}"):
-                    self.assertIn(
-                        source.binding(block.text, "textFormat"),
-                        ("Text.PlainText", "Text.StyledText"),
-                        f"shows {shown} in its default format",
-                    )
+            for kind, unset in UNSET.items():
+                for block in source.objects(text, kind):
+                    shown = source.binding(block.text, "text")
+                    if shown is None:
+                        continue
+                    line = text.count("\n", 0, block.start) + 1
+                    with self.subTest(f"{path.relative_to(DOTFILES)}:{line}"):
+                        self.assertIn(
+                            source.binding(block.text, "textFormat") or unset,
+                            ("Text.PlainText", "Text.StyledText"),
+                            f"shows {shown} in its default format",
+                        )
+
+    def test_shell_text_is_plain_unless_told_otherwise(self) -> None:
+        text = (QUICKSHELL / "style/ShellText.qml").read_text()
+        [block] = source.objects(text, "Text")
+        self.assertEqual(
+            source.binding(block.text, "textFormat"), UNSET["ShellText"]
+        )
 
     def test_styled_text_is_the_notification_body_alone(self) -> None:
         styled = []
         for path in source.qml_files():
             text = path.read_text()
-            for block in source.objects(text, "Text"):
+            blocks = [b for kind in UNSET for b in source.objects(text, kind)]
+            for block in blocks:
                 if source.binding(block.text, "textFormat") in (
                     "Text.StyledText",
                     "Text.RichText",

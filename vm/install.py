@@ -39,7 +39,6 @@ INSTALLED_ONLY = {
     "arch/packages/pacman.txt",
     "arch/packages/aur.txt",
     "jupiter/fingerprint.py",
-    "CLAUDE.md",
     "flake.nix",
     "flake.lock",
 }

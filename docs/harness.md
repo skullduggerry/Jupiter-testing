@@ -1,8 +1,7 @@
 # Harness, CI and security model
 
-The reference behind [CLAUDE.md](../CLAUDE.md): how the stand-ins work, how CI
-lays the repos out, what the security suites hold the code to, and how a
-security test proves itself.
+How the stand-ins work, how CI lays the repos out, what the security suites
+hold the code to, and how a security test proves itself.
 
 ## Harness
 
@@ -204,8 +203,9 @@ What the security suites hold the code to, and where:
   https only; the keyring gets the password on stdin; a task is marked done
   only at an address in a calendar of that server. (`test_nextcloud.py`,
   `qml/CalendarAddressTest.qml`)
-- **Text from outside**: each `Text` on a surface showing it sets its format,
-  and the notification body, the one StyledText, has no image.
+- **Text from outside**: `ShellText` is plain unless told otherwise, each
+  `Text` on a surface showing it sets its format, and the notification body,
+  the one StyledText, has no image.
   (`test_outside_text.py`, `qml/NotificationBodyTest.qml`)
 - **Users** (installer): no taken, reserved or malformed name; passwords as
   typed, on chpasswd's stdin; one administrator, through wheel and a valid

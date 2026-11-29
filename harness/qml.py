@@ -34,7 +34,8 @@ does, with HOME=/nonexistent and no XDG folders.
 
 A test fails on a FAIL line, and so does its file on any warning or error
 Quickshell logs, as the running shell would show them in its log, except
-those a test let through with ignoreWarning(), and on any line that shows
+those a test let through with ignoreWarning() and Quickshell's notice that
+it was built against another Qt (OTHER_QT), and on any line that shows
 harness.SECRET.
 
     python3 -m harness.qml dotfiles/qml/ColorsTest.qml ...
@@ -61,6 +62,11 @@ TIMEOUT = 60  # seconds for one file
 SIGNATURE = "qmltest"
 RESULT = re.compile(r"\bqml: (PASS|FAIL|DONE|IGNORE)\b ?(.*)")
 PROBLEM = re.compile(r"^\s*(WARN|ERROR|FATAL|CRITICAL)\b")
+# Quickshell's notice at every start after a Qt update its package has not
+# been rebuilt for yet (Arch's quickshell 0.3.2-1 under Qt 6.12.1). It is
+# about the machine's packages, not the code under test, and a crash it
+# warns of still fails the file, which then never finishes.
+OTHER_QT = re.compile(r"Quickshell was built against Qt ")
 SPECIAL = {"pam.d", "greetd.json", "theme", "runtime", "bin", "share"}
 IGNORE = shutil.ignore_patterns("__pycache__")
 
@@ -206,8 +212,10 @@ def watch(command: list[str], env: dict[str, str]) -> list[str]:
                 elif kind == "DONE":
                     done = True
                     break
-            elif PROBLEM.match(line) and not any(
-                pattern.search(line) for pattern in ignored
+            elif (
+                PROBLEM.match(line)
+                and not OTHER_QT.search(line)
+                and not any(pattern.search(line) for pattern in ignored)
             ):
                 failures.append(line.strip())
         process.terminate()

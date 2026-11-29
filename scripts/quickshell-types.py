@@ -23,7 +23,10 @@ anything in Jupiter-dotfiles, so every Quickshell type would otherwise go unchec
 - Process.exited passes a QProcess::ExitStatus, which nothing declares, and
   Process.environment is a QVariantHash, which QML fills from a JS object;
 - flag properties (PopupAnchor's edges) name a `Flags` type nothing declares
-  either, where their enum is meant.
+  either, where their enum is meant;
+- since Qt 6.12.1, qmllint fails to import a module that exports no type of
+  its own, as Hyprland's, whose types are all its submodules', so each such
+  module exports a stand-in.
 """
 
 import pathlib
@@ -176,6 +179,19 @@ for path in source.rglob("*"):
             )
         if "QProcess::ExitStatus" in text:
             text = text.replace("Module {\n", "Module {\n" + exit_status, 1)
+        if "exports:" not in types[path]:
+            name = modules[path].replace(".", "") + "Module"
+            text = text.replace(
+                "Module {",
+                "Module {\n"
+                "    Component {\n"
+                f'        name: "{name}"\n'
+                '        accessSemantics: "none"\n'
+                f'        exports: ["{modules[path]}/{name} 0.0"]\n'
+                "        exportMetaObjectRevisions: [0]\n"
+                "    }\n",
+                1,
+            )
         out.write_text(text)
     elif path.name == "qmldir":
         text = re.sub(

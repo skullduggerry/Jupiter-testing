@@ -48,5 +48,4 @@ Each repo's `.github/workflows/check.yml` runs on every push and pull request, a
 ## Documentation
 
 - [Development](https://github.com/skullduggerry/Jupiter-dotfiles/wiki/Development) in the wiki shared by the three repos: the checks, the suites, writing a test.
-- [CLAUDE.md](CLAUDE.md): the map, the conventions and the pitfalls, for coding agents.
 - [docs/harness.md](docs/harness.md): the stand-ins, CI, the security model and how a security test proves itself.

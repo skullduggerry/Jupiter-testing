@@ -2,7 +2,7 @@ import QtQuick
 import "../shell/services"
 
 // What the open popups cover, so the toasts move below one in their column
-// (the dotfiles' CLAUDE.md, "File placement": a top-right surface).
+// (every top-right surface calls PopupAreas.set()).
 TestCase {
     readonly property QtObject calendar: QtObject {}
     readonly property QtObject power: QtObject {}

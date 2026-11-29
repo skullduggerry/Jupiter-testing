@@ -1,7 +1,8 @@
 """harness/qml.py, against QML test files written for the purpose: a file
 passes only when every test_ function does, and fails on a FAIL, on a
-warning nothing expected, on the password in its log, when it does not
-load, and when it never finishes. Fixtures reach it filled in.
+warning nothing expected (Quickshell's notice of another Qt aside), on the
+password in its log, when it does not load, and when it never finishes.
+Fixtures reach it filled in.
 """
 
 from __future__ import annotations
@@ -70,6 +71,14 @@ class Runner(unittest.TestCase):
         console.warn("something is off");
     }""")
         self.assertEqual(expected, [], "let through by ignoreWarning()")
+
+    def test_quickshells_notice_of_another_qt(self) -> None:
+        # The machine's packages, not the code under test: let through.
+        failures = self.run_qml("""
+    function test_notice() {
+        console.warn("Quickshell was built against Qt 6.12.0 but the system has updated to Qt 6.12.1");
+    }""")
+        self.assertEqual(failures, [])
 
     def test_the_password_in_the_log(self) -> None:
         failures = self.run_qml("""

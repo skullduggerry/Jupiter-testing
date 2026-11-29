@@ -86,6 +86,8 @@ hl = {
 	},
 }
 
+-- Its modules (modules/state.lua) are found as in Hyprland's config.
+package.path = arg[1]:match("(.*)/modules/") .. "/?.lua;" .. package.path
 local tablet = dofile(arg[1])
 print("step use focused")
 tablet.use({ area = "focused", keepRatio = true, width = 216, height = 135 })

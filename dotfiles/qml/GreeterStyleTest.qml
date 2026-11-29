@@ -1,9 +1,9 @@
 import QtQuick
 import "../greeter/style"
 
-// style/ as the login screen runs it ("style/ must run as the greeter" in
-// the dotfiles' CLAUDE.md): with no home it builds on its defaults, and a write,
-// a process or Quickshell.statePath() would log a warning here.
+// style/ as the login screen runs it, which must work as the greeter: with no
+// home it builds on its defaults, and a write, a process or
+// Quickshell.statePath() would log a warning here.
 TestCase {
     function test_buildsWithoutAHome() {
         compare(Theme.theme, "Oxocarbon-Dark");
