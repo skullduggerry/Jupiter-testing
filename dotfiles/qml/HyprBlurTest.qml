@@ -9,12 +9,12 @@ import "../shell/services"
 TestCase {
     readonly property FileView kept: FileView {
         path: HyprBlur.config
-        blockLoading: true
+        blockAllReads: true
         printErrors: false
     }
     readonly property FileView calls: FileView {
         path: Quickshell.env("HOME") + "/hyprctl.log"
-        blockLoading: true
+        blockAllReads: true
         printErrors: false
     }
 

@@ -10,7 +10,7 @@ import "../shell/services"
 TestCase {
     readonly property FileView written: FileView {
         path: Quickshell.statePath("quick-menu.json")
-        blockLoading: true
+        blockAllReads: true
         printErrors: false
     }
 

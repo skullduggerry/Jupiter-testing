@@ -6,7 +6,7 @@ import "../shell/services"
 TestCase {
     readonly property FileView written: FileView {
         path: Idle.config
-        blockLoading: true
+        blockAllReads: true
         printErrors: false
     }
 
